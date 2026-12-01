@@ -1,44 +1,56 @@
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, random_split
+from sklearn.model_selection import train_test_split
 
 from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model
 USE_PRETRAINED = True # false for own CNN
 
+CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
+
+def stratified_split(df, seed=42):
+    """Split 70/15/15 so every subset keeps the same class balance (FR6)."""
+    train_df, temp_df = train_test_split(
+        df, test_size=0.30, stratify=df["label"], random_state=seed
+    )
+    val_df, test_df = train_test_split(
+        temp_df, test_size=0.50, stratify=temp_df["label"], random_state=seed
+    )
+    return train_df, val_df, test_df
+
+
+def report_class_balance(full_df, subsets):
+    """Print the class proportions per subset and check they're within 1 percentage point."""
+    full = full_df["label"].value_counts(normalize=True).sort_index() * 100
+    print("Full dataset:", ", ".join(f"{CLASS_NAMES[i]} {full[i]:.1f}%" for i in full.index))
+
+    for name, subset in subsets.items():
+        part = subset["label"].value_counts(normalize=True).sort_index() * 100
+        max_diff = (part - full).abs().max()
+        print(f"{name} ({len(subset)}):",
+              ", ".join(f"{CLASS_NAMES[i]} {part[i]:.1f}%" for i in part.index),
+              f"| max difference {max_diff:.2f} pp",
+              "✓" if max_diff <= 1 else "✗")
+
 
 def train_model():
-    # Step 1: Load the galaxy catalogue
-    df = prep_dataset()
+    df = prep_dataset(n_samples=10000, seed=42)
     valid_images = df[df["image_exists"]]
 
-    dataset = GalaxyDataset(valid_images)
+    class_counts = valid_images["label"].value_counts().sort_index()
+    for i, count in class_counts.items():
+        print(f"{CLASS_NAMES[i]}: {count}")
 
-    class_names = ["Smooth", "Featured/Disk", "Problem"]
-    class_counts = [0, 0, 0]
+     # Step 2: Stratified 70/15/15 split (FR6)
+    train_df, val_df, test_df = stratified_split(valid_images, seed=42)
+    report_class_balance(valid_images, {"Train": train_df, "Validation": val_df, "Test": test_df})
+    return
 
-    for index in range(len(dataset)):
-        label = int(
-            valid_images.iloc[index][dataset.label_columns]
-            .to_numpy()
-            .argmax()
-        )
-
-        class_counts[label] += 1
-
-    for name, count in zip(class_names, class_counts):
-        print(f"{name}: {count}")
-
-    # Step 2: Split into training and validation datasets
-    train_size = int(0.8 * len(dataset))
-    val_size = len(dataset) - train_size
-
-    train_dataset, val_dataset = random_split(
-        dataset,
-        [train_size, val_size],
-        generator=torch.Generator().manual_seed(42)
-    )
+    train_dataset = GalaxyDataset(train_df)
+    val_dataset = GalaxyDataset(val_df)
+    test_dataset = GalaxyDataset(test_df)   # only used for the final evaluation
 
     # Step 3: Create DataLoaders
     train_loader = DataLoader(
@@ -52,6 +64,8 @@ def train_model():
         batch_size=32,
         shuffle=False
     )
+
+    test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
 
     images, labels = next(iter(train_loader))
     print("Batch image shape:", images.shape)
@@ -137,7 +151,7 @@ def train_model():
 
         print("\nClassification Report:")
 
-        for i, name in enumerate(class_names):
+        for i, name in enumerate(CLASS_NAMES):
             tp = confusion[i, i].item()
 
             actual_total = confusion[i, :].sum().item()
