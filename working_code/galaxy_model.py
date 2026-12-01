@@ -1,5 +1,6 @@
 import torch
 from torch import nn
+from pathlib import Path
 import timm
 
 class GalaxyCNN(nn.Module):
@@ -45,6 +46,27 @@ def create_model(use_pretrained=False):
 
     # Prototype CNN (baseline), expects 128 x 128 images
     return GalaxyCNN()
+
+
+def save_model(model, path, use_pretrained):
+    """Save the model's learned weights to a file (FR7)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({
+        "state_dict": model.state_dict(),   # all learned weights
+        "use_pretrained": use_pretrained,   # which model type, so it can be rebuilt
+    }, path)
+    print(f"Model saved to {path}")
+
+
+def load_model(path, device="cpu"):
+    """Rebuild the model and load the saved weights into it (FR7)."""
+    checkpoint = torch.load(path, map_location=device)
+    model = create_model(use_pretrained=checkpoint["use_pretrained"])
+    model.load_state_dict(checkpoint["state_dict"])
+    model.to(device)
+    model.eval()   # evaluation mode, for predictions
+    return model
 
 
 if __name__ == "__main__":

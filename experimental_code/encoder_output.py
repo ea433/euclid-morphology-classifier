@@ -1,4 +1,4 @@
-from galaxy_model import create_model
+from working_code.galaxy_model import create_model
 import torch
 
 model = create_model(use_pretrained=True)

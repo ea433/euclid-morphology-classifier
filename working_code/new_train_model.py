@@ -5,7 +5,8 @@ from sklearn.model_selection import train_test_split
 
 from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
-from galaxy_model import create_model
+from galaxy_model import create_model, save_model
+from prepare_dataset import PROJECT_ROOT
 USE_PRETRAINED = True # false for own CNN
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
@@ -32,7 +33,7 @@ def report_class_balance(full_df, subsets):
         print(f"{name} ({len(subset)}):",
               ", ".join(f"{CLASS_NAMES[i]} {part[i]:.1f}%" for i in part.index),
               f"| max difference {max_diff:.2f} pp",
-              "✓" if max_diff <= 1 else "✗")
+              "ACCEPTABLE" if max_diff <= 1 else "UNACCEPTABLE")
 
 
 def train_model():
@@ -46,7 +47,6 @@ def train_model():
      # Step 2: Stratified 70/15/15 split (FR6)
     train_df, val_df, test_df = stratified_split(valid_images, seed=42)
     report_class_balance(valid_images, {"Train": train_df, "Validation": val_df, "Test": test_df})
-    return
 
     train_dataset = GalaxyDataset(train_df)
     val_dataset = GalaxyDataset(val_df)
@@ -165,6 +165,9 @@ def train_model():
                 if precision + recall > 0 else 0
             )
 
+            model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_seed42.pt"
+            save_model(model, model_path, USE_PRETRAINED)
+
             print(
                 f"{name}: "
                 f"Precision={precision:.3f}, "
@@ -172,6 +175,7 @@ def train_model():
                 f"F1={f1:.3f}, "
                 f"Support={actual_total}"
             )
+
 
 if __name__ == "__main__":
     train_model()
