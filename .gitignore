@@ -20,3 +20,9 @@ data/
 
 models/
 *.pt
+
+*.tar
+*.csv
+*.jpg
+logs/
+models/

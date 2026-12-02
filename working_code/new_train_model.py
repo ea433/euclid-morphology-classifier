@@ -21,7 +21,6 @@ def stratified_split(df, seed=42):
     )
     return train_df, val_df, test_df
 
-
 def report_class_balance(full_df, subsets):
     """Print the class proportions per subset and check they're within 1 percentage point."""
     full = full_df["label"].value_counts(normalize=True).sort_index() * 100
@@ -37,7 +36,7 @@ def report_class_balance(full_df, subsets):
 
 
 def train_model():
-    df = prep_dataset(n_samples=10000, seed=42)
+    df = prep_dataset(n_samples=None, seed=42) # change seed for different galaxy set
     valid_images = df[df["image_exists"]]
 
     class_counts = valid_images["label"].value_counts().sort_index()
@@ -165,7 +164,7 @@ def train_model():
                 if precision + recall > 0 else 0
             )
 
-            model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_seed42.pt"
+            model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_nall_seed42.pt"
             save_model(model, model_path, USE_PRETRAINED)
 
             print(
