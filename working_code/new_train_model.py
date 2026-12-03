@@ -2,12 +2,15 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, random_split
 from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
 
 from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT
 USE_PRETRAINED = True # false for own CNN
+MAX_EPOCHS = 30
+PATIENCE = 5
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -83,7 +86,12 @@ def train_model():
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
     # Step 6: Train for five epochs
-    for epoch in range(5):
+    best_f1 = -1
+    best_epoch = 0
+    epochs_without_improvement = 0
+    model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_nall_seed42.pt"
+
+    for epoch in range(MAX_EPOCHS):
         model.train()
 
         total_loss = 0.0
@@ -132,7 +140,8 @@ def train_model():
 
         # Step 8: Evaluate predictions for each morphology category
         model.eval()
-
+        val_labels, val_preds = [], []  
+        
         confusion = torch.zeros((3, 3), dtype=torch.int64)
 
         with torch.no_grad():
@@ -147,6 +156,24 @@ def train_model():
 
         print("\nConfusion Matrix:")
         print(confusion.numpy())
+
+        # FR8: early stopping on validation macro F1
+        val_f1 = f1_score(val_labels, val_preds, average="macro")   # ← use your names for the val lists
+        print(f"Epoch {epoch + 1}: validation macro F1 = {val_f1:.3f}")
+
+        if val_f1 > best_f1:
+            best_f1 = val_f1
+            best_epoch = epoch + 1
+            epochs_without_improvement = 0
+            save_model(model, model_path, USE_PRETRAINED)    # keep the best model so far
+        else:
+            epochs_without_improvement += 1
+            if epochs_without_improvement >= PATIENCE:
+                print(f"No improvement for {PATIENCE} epochs, stopping early.")
+                break
+
+        print(f"Best epoch: {best_epoch} with validation macro F1 {best_f1:.3f}")
+
 
         print("\nClassification Report:")
 
@@ -163,9 +190,6 @@ def train_model():
                 2 * precision * recall / (precision + recall)
                 if precision + recall > 0 else 0
             )
-
-            model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_nall_seed42.pt"
-            save_model(model, model_path, USE_PRETRAINED)
 
             print(
                 f"{name}: "
