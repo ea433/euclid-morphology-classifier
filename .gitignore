@@ -26,3 +26,5 @@ models/
 *.jpg
 logs/
 models/
+
+wandb/

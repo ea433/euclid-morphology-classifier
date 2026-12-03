@@ -1,4 +1,5 @@
 import torch
+import wandb
 from torch import nn
 from torch.utils.data import DataLoader, random_split
 from sklearn.model_selection import train_test_split
