@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "working_code"))
+
 import torch
 from galaxy_model import create_model, save_model, load_model
 

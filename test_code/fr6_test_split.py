@@ -2,8 +2,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "working_code"))
 
-from prepare_dataset import prep_dataset
-from new_train_model import stratified_split, report_class_balance
+from working_code.prepare_dataset import prep_dataset
+from working_code.new_train_model import stratified_split, report_class_balance
 
 df = prep_dataset(n_samples=10000, seed=42)
 df = df[df["image_exists"]]

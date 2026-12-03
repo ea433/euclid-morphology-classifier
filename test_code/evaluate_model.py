@@ -4,12 +4,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "working_code"))
 
 import torch
 from torch.utils.data import DataLoader
-from sklearn.metrics import accuracy_score, f1_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, f1_score, classification_report, confusion_matrix # type: ignore
 
-from prepare_dataset import prep_dataset, PROJECT_ROOT
-from galaxy_dataset import GalaxyDataset
-from galaxy_model import load_model
-from new_train_model import stratified_split, CLASS_NAMES
+from working_code.prepare_dataset import prep_dataset, PROJECT_ROOT
+from working_code.galaxy_dataset import GalaxyDataset
+from working_code.galaxy_model import load_model
+from working_code.new_train_model import stratified_split, CLASS_NAMES
 
 # ===== Settings: must match the training run =====
 N_SAMPLES = None
