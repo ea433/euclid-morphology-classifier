@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "working_code"))
 
 import torch
-from galaxy_model import create_model, save_model, load_model
+from working_code.galaxy_model import create_model, save_model, load_model
 
 for use_pretrained, size in [(False, 128), (True, 224)]:
     model = create_model(use_pretrained=use_pretrained)

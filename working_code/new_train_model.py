@@ -9,8 +9,8 @@ from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT
 USE_PRETRAINED = True # false for own CNN
-MAX_EPOCHS = 30
-PATIENCE = 5
+MAX_EPOCHS = 5 # changed testing FR8 - old 100
+PATIENCE = 2 # changed testing FR8 - old 10
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -39,7 +39,7 @@ def report_class_balance(full_df, subsets):
 
 
 def train_model():
-    df = prep_dataset(n_samples=None, seed=42) # change seed for different galaxy set
+    df = prep_dataset(n_samples=10000, seed=42) # change seed for different galaxy set; changed testing FR8       
     valid_images = df[df["image_exists"]]
 
     class_counts = valid_images["label"].value_counts().sort_index()
@@ -55,18 +55,8 @@ def train_model():
     test_dataset = GalaxyDataset(test_df)   # only used for the final evaluation
 
     # Step 3: Create DataLoaders
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=32,
-        shuffle=True
-    )
-
-    val_loader = DataLoader(
-        val_dataset,
-        batch_size=32,
-        shuffle=False
-    )
-
+    train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
     test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
 
     images, labels = next(iter(train_loader))

@@ -17,7 +17,7 @@ SEED = 42
 MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_seed42.pt"
 RESULT_PATH = PROJECT_ROOT / "logs" / "eval_nall_seed42.txt"
 
-# 1. Rebuild the same test set as during training
+# 1. Rebuild the same test set as during training  
 df = prep_dataset(n_samples=N_SAMPLES, seed=SEED)
 df = df[df["image_exists"]]
 _, _, test_df = stratified_split(df, seed=SEED)
