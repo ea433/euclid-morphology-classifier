@@ -142,6 +142,9 @@ def train_model():
                 predictions = model(images)
                 predicted_classes = predictions.argmax(dim=1)
 
+                val_labels.extend(labels.cpu().tolist())
+                val_preds.extend(predicted_classes.cpu().tolist())
+                
                 for actual, predicted in zip(labels, predicted_classes):
                     confusion[actual.item(), predicted.item()] += 1 # added .item() 
 
