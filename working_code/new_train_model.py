@@ -17,7 +17,7 @@ from prepare_dataset import PROJECT_ROOT
 USE_PRETRAINED = True # false for own CNN
 MAX_EPOCHS = 100 # changed testing FR8 - old 100
 PATIENCE = 10 # changed testing FR8 - old 10
-N_SAMPLES = None
+N_SAMPLES = 10000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 
@@ -48,6 +48,7 @@ def report_class_balance(full_df, subsets):
 
 
 def train_model():
+    torch.manual_seed(SEED)
     run_start = time.time()
     print(f"Run started: {datetime.now():%Y-%m-%d %H:%M:%S}")
     df = prep_dataset(n_samples=N_SAMPLES, seed=SEED) # change seed for different galaxy set; changed testing FR8       
@@ -84,7 +85,14 @@ def train_model():
     loss_function = nn.CrossEntropyLoss()
 
     if USE_CLASS_WEIGHTS:
-        counts = train_df["label"]
+        counts = train_df["label"].value_counts().sort_index()
+        weights = len(train_df) / (len(CLASS_NAMES) * counts)
+        print("Class weights:", dict(zip(CLASS_NAMES, weights.round(2).tolist())))
+        class_weights = torch.tensor(weights.values, dtype=torch.float32).to(device)
+        criterion = nn.CrossEntropyLoss(weight=class_weights)
+    else:
+        print("Class weights: off")
+        criterion = nn.CrossEntropyLoss()
 
     learning_rate = 0.0001 if USE_PRETRAINED else 0.001 # lower lr pretrained
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
@@ -93,12 +101,18 @@ def train_model():
     best_f1 = -1
     best_epoch = 0
     epochs_without_improvement = 0
-    model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_nall_seed42.pt"
+    
+    model_path = PROJECT_ROOT / "models" / (
+    f"model_{'convnext' if USE_PRETRAINED else 'cnn'}"
+    f"_n{N_SAMPLES or 'all'}"
+    f"_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}"
+    f"_seed{SEED}.pt"
+    )
 
     # FR10 Data Visualisation with wandb
     wandb.init(
         project="euclid-morphology-classifier",
-        name=f"{'convnext' if USE_PRETRAINED else 'cnn'}_{N_SAMPLES}_{SEED}",
+        name=f"{'convnext' if USE_PRETRAINED else 'cnn'}_n{N_SAMPLES or 'all'}_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}_seed{SEED}",
         config={
             "model": "convnext_nano" if USE_PRETRAINED else "prototype_cnn",
             "n_samples": N_SAMPLES,
@@ -106,6 +120,7 @@ def train_model():
             "learning_rate": learning_rate,
             "max_epochs": MAX_EPOCHS,
             "PATIENCE": PATIENCE,
+            "class_weights": class_weights,
         },
     )
         
@@ -248,7 +263,7 @@ def train_model():
 
     total_minutes = (time.time() - run_start) / 60
     print(f"Run finished: {datetime.now():%Y-%m-%d %H:%M:%S} (total {total_minutes:.1f} min)")
-    
+
     # FR10
     print(f"Best epoch: {best_epoch} with validation macro F1 {best_f1:3f}")
     wandb.run.summary["best_epoch"] = best_epoch
