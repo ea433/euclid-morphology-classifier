@@ -5,13 +5,19 @@ from torch.utils.data import DataLoader, random_split
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import f1_score
 
+from dotenv import load_dotenv, find_dotenv
+load_dotenv(find_dotenv(usecwd=True), override=True)
+
 from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT
 USE_PRETRAINED = True # false for own CNN
-MAX_EPOCHS = 5 # changed testing FR8 - old 100
-PATIENCE = 2 # changed testing FR8 - old 10
+MAX_EPOCHS = 100 # changed testing FR8 - old 100
+PATIENCE = 10 # changed testing FR8 - old 10
+N_SAMPLES = None
+SEED = 42
+USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -40,7 +46,7 @@ def report_class_balance(full_df, subsets):
 
 
 def train_model():
-    df = prep_dataset(n_samples=10000, seed=42) # change seed for different galaxy set; changed testing FR8       
+    df = prep_dataset(n_samples=N_SAMPLES, seed=SEED) # change seed for different galaxy set; changed testing FR8       
     valid_images = df[df["image_exists"]]
 
     class_counts = valid_images["label"].value_counts().sort_index()
@@ -73,6 +79,9 @@ def train_model():
     # Step 5: Define loss function and optimizer
     loss_function = nn.CrossEntropyLoss()
 
+    if USE_CLASS_WEIGHTS:
+        counts = train_df["label"]
+
     learning_rate = 0.0001 if USE_PRETRAINED else 0.001 # lower lr pretrained
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
@@ -82,10 +91,25 @@ def train_model():
     epochs_without_improvement = 0
     model_path = PROJECT_ROOT / "models" / f"model_{'convnext' if USE_PRETRAINED else 'cnn'}_nall_seed42.pt"
 
+    # FR10 Data Visualisation with wandb
+    wandb.init(
+        project="euclid-morphology-classifier",
+        name=f"{'convnext' if USE_PRETRAINED else 'cnn'}_{N_SAMPLES}_{SEED}",
+        config={
+            "model": "convnext_nano" if USE_PRETRAINED else "prototype_cnn",
+            "n_samples": N_SAMPLES,
+            "seed": SEED,
+            "learning_rate": learning_rate,
+            "max_epochs": MAX_EPOCHS,
+            "PATIENCE": PATIENCE,
+        },
+    )
+        
     for epoch in range(MAX_EPOCHS):
         model.train()
 
         total_loss = 0.0
+        train_correct, train_total = 0, 0
 
         for images, labels in train_loader:
             images, labels = images.to(device), labels.to(device)
@@ -93,6 +117,9 @@ def train_model():
             optimizer.zero_grad()
 
             predictions = model(images)
+
+            train_correct += (predictions.argmax(dim=1) == labels).sum().item()
+            train_total += labels.size(0)
 
             loss = loss_function(predictions, labels)
 
@@ -103,6 +130,7 @@ def train_model():
             total_loss += loss.item() * images.size(0)
 
         average_loss = total_loss / len(train_dataset)
+        train_accuracy = train_correct / train_total
 
         # Step 7: Evaluate on validation data
         model.eval()
@@ -124,7 +152,7 @@ def train_model():
         accuracy = correct / total
 
         print(
-            f"Epoch {epoch + 1}/5 | "
+            f"Epoch {epoch + 1} | "
             f"Training loss: {average_loss:.4f} | "
             f"Validation accuracy: {accuracy:.2%}"
         )
@@ -132,7 +160,9 @@ def train_model():
         # Step 8: Evaluate predictions for each morphology category
         model.eval()
         val_labels, val_preds = [], []  
-        
+
+        val_loss_total = 0.0
+        plain_criterion = nn.CrossEntropyLoss() # unweighted for comparable runs
         confusion = torch.zeros((3, 3), dtype=torch.int64)
 
         with torch.no_grad():
@@ -140,6 +170,7 @@ def train_model():
                 images, labels = images.to(device), labels.to(device)
 
                 predictions = model(images)
+                val_loss_total += plain_criterion(predictions, labels).item() * labels.size(0)
                 predicted_classes = predictions.argmax(dim=1)
 
                 val_labels.extend(labels.cpu().tolist())
@@ -148,12 +179,25 @@ def train_model():
                 for actual, predicted in zip(labels, predicted_classes):
                     confusion[actual.item(), predicted.item()] += 1 # added .item() 
 
+        val_loss = val_loss_total / len(val_labels)
+
         print("\nConfusion Matrix:")
         print(confusion.numpy())
 
         # FR8: early stopping on validation macro F1
-        val_f1 = f1_score(val_labels, val_preds, average="macro")   # ← use your names for the val lists
+        val_f1 = f1_score(val_labels, val_preds, average="macro")   
         print(f"Epoch {epoch + 1}: validation macro F1 = {val_f1:.3f}")
+
+        # FR10 again
+        wandb.log({
+            "epoch": epoch + 1,
+            "training_loss": average_loss,
+            "train_accuracy": train_accuracy,
+            "validation_accuracy": accuracy,
+            "validation__macro_f1": val_f1,
+            "validation_problem_f1": f1_score(val_labels, val_preds, average=None)[2],
+            "validation_loss": val_loss,
+        })
 
         if val_f1 > best_f1:
             best_f1 = val_f1
@@ -193,6 +237,11 @@ def train_model():
                 f"Support={actual_total}"
             )
 
+    # FR10
+    print(f"Best epoch: {best_epoch} with validation macro F1 {best_f1:3f}")
+    wandb.run.summary["best_epoch"] = best_epoch
+    wandb.run.summary["best_val_macro_f1"] = best_f1
+    wandb.finish()
 
 if __name__ == "__main__":
     train_model()
