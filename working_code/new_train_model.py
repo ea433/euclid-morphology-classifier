@@ -16,9 +16,9 @@ from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT
 
 USE_PRETRAINED = True # false for own CNN
-MAX_EPOCHS = 30 # changed testing FR8 - old 100
-PATIENCE = 5 # changed testing FR8 - old 10
-N_SAMPLES = 10000
+MAX_EPOCHS = 2 # changed testing FR8 - old 100
+PATIENCE = 2 # changed testing FR8 - old 10
+N_SAMPLES = 1000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 USE_AUGMENTATION = False
@@ -207,6 +207,10 @@ def train_model():
 
         val_loss = val_loss_total / len(val_labels)
 
+        #FR11: reporting baseline comparison
+        val_baseline = max(val_labels.count(c) for c in range(len(CLASS_NAMES))) / len(val_labels)
+        print(f"Validation accuracy: {accuracy:.2%} | Majority baseline: {val_baseline:.2%}")
+        
         print("\nConfusion Matrix:")
         print(confusion.numpy())
 
@@ -226,6 +230,7 @@ def train_model():
             "validation__macro_f1": val_f1,
             "validation_problem_f1": f1_score(val_labels, val_preds, average=None)[2],
             "validation_loss": val_loss,
+            "validation_baseline": val_baseline,
         })
 
         if val_f1 > best_f1:
