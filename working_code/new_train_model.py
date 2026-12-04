@@ -1,9 +1,11 @@
 import torch
 import wandb
+import time
 from torch import nn
 from torch.utils.data import DataLoader, random_split
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score 
+from datetime import datetime
 
 from dotenv import load_dotenv, find_dotenv
 load_dotenv(find_dotenv(usecwd=True), override=True)
@@ -46,6 +48,8 @@ def report_class_balance(full_df, subsets):
 
 
 def train_model():
+    run_start = time.time()
+    print(f"Run started: {datetime.now():%Y-%m-%d %H:%M:%S}")
     df = prep_dataset(n_samples=N_SAMPLES, seed=SEED) # change seed for different galaxy set; changed testing FR8       
     valid_images = df[df["image_exists"]]
 
@@ -106,6 +110,8 @@ def train_model():
     )
         
     for epoch in range(MAX_EPOCHS):
+        epoch_start = time.time()
+
         model.train()
 
         total_loss = 0.0
@@ -188,6 +194,9 @@ def train_model():
         val_f1 = f1_score(val_labels, val_preds, average="macro")   
         print(f"Epoch {epoch + 1}: validation macro F1 = {val_f1:.3f}")
 
+        epoch_minutes = (time.time() - epoch_start) / 60
+        print(f"[{datetime.now():%H:%M:%S}] Epoch {epoch + 1} took {epoch_minutes:.1f} minutes")
+
         # FR10 again
         wandb.log({
             "epoch": epoch + 1,
@@ -237,6 +246,9 @@ def train_model():
                 f"Support={actual_total}"
             )
 
+    total_minutes = (time.time() - run_start) / 60
+    print(f"Run finished: {datetime.now():%Y-%m-%d %H:%M:%S} (total {total_minutes:.1f} min)")
+    
     # FR10
     print(f"Best epoch: {best_epoch} with validation macro F1 {best_f1:3f}")
     wandb.run.summary["best_epoch"] = best_epoch
