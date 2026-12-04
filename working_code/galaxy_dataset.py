@@ -3,14 +3,19 @@ from torchvision import transforms
 from prepare_dataset import prep_dataset
 from torch.utils.data import Dataset, DataLoader
 
-# Define how every galaxy image should be processed
-transform = transforms.Compose([
-    transforms.Resize((224, 224)),
-    transforms.ToTensor()
-])
+def get_transform(augment=False):
+    steps = [transforms.Resize((224, 224))]
+    if augment: # FR4 only for training images
+        steps += [
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomVerticalFlip(),
+            transforms.RandomRotation(degrees=180,
+                                      interpolation=transforms.InterpolationMode.BILINEAR)
+        ]
+    steps.append(transforms.ToTensor())
+    return transforms.Compose(steps)
 
-
-def process_image(image_path):
+def process_image(image_path, transform):
     with Image.open(image_path) as img:
         img = img.convert("L")
         image_tensor = transform(img)
@@ -21,10 +26,12 @@ def process_image(image_path):
 # Step 2: Create a PyTorch Dataset
 class GalaxyDataset(Dataset):
 
-    def __init__(self, dataframe):
+    def __init__(self, dataframe, augment=False):
         self.df = dataframe.reset_index(drop=True)
+        self.transform = get_transform(augment)
 
         self.label_columns = [
+
             "smooth-or-featured_smooth_fraction",
             "smooth-or-featured_featured-or-disk_fraction",
             "smooth-or-featured_problem_fraction"
@@ -36,7 +43,7 @@ class GalaxyDataset(Dataset):
     def __getitem__(self, index):
         row = self.df.iloc[index]
 
-        image = process_image(row["image_path"])
+        image = process_image(row["image_path"], self.transform)
 
         fractions = row[self.label_columns]
         label = int(fractions.to_numpy().argmax())
@@ -65,7 +72,7 @@ if __name__ == "__main__":
     first_path = valid_images["image_path"].iloc[0]
 
     # Pass that path to our function
-    image_tensor = process_image(first_path)
+    image_tensor = process_image(first_path, get_transform())
 
     print(image_tensor.shape)
     print(image_tensor.dtype)

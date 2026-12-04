@@ -14,12 +14,14 @@ from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT
+
 USE_PRETRAINED = True # false for own CNN
-MAX_EPOCHS = 100 # changed testing FR8 - old 100
-PATIENCE = 10 # changed testing FR8 - old 10
+MAX_EPOCHS = 30 # changed testing FR8 - old 100
+PATIENCE = 5 # changed testing FR8 - old 10
 N_SAMPLES = 10000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
+USE_AUGMENTATION = False
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -62,7 +64,7 @@ def train_model():
     train_df, val_df, test_df = stratified_split(valid_images, seed=42)
     report_class_balance(valid_images, {"Train": train_df, "Validation": val_df, "Test": test_df})
 
-    train_dataset = GalaxyDataset(train_df)
+    train_dataset = GalaxyDataset(train_df, augment=USE_AUGMENTATION)
     val_dataset = GalaxyDataset(val_df)
     test_dataset = GalaxyDataset(test_df)   # only used for the final evaluation
 
@@ -102,17 +104,19 @@ def train_model():
     best_epoch = 0
     epochs_without_improvement = 0
     
-    model_path = PROJECT_ROOT / "models" / (
+    run_name = (
     f"model_{'convnext' if USE_PRETRAINED else 'cnn'}"
     f"_n{N_SAMPLES or 'all'}"
     f"_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}"
+    f"_{'aug' if USE_AUGMENTATION else 'noaug'}"
     f"_seed{SEED}.pt"
     )
+    model_path = PROJECT_ROOT / "models" / f"model_{run_name}"
 
     # FR10 Data Visualisation with wandb
     wandb.init(
         project="euclid-morphology-classifier",
-        name=f"{'convnext' if USE_PRETRAINED else 'cnn'}_n{N_SAMPLES or 'all'}_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}_seed{SEED}",
+        name=run_name,
         config={
             "model": "convnext_nano" if USE_PRETRAINED else "prototype_cnn",
             "n_samples": N_SAMPLES,
@@ -121,6 +125,7 @@ def train_model():
             "max_epochs": MAX_EPOCHS,
             "PATIENCE": PATIENCE,
             "class_weights": class_weights,
+            "augmentation": USE_AUGMENTATION
         },
     )
         
