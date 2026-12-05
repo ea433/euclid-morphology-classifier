@@ -13,7 +13,7 @@ load_dotenv(find_dotenv(usecwd=True), override=True)
 from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model, save_model
-from prepare_dataset import PROJECT_ROOT
+from prepare_dataset import PROJECT_ROOT, LABEL_COLUMNS
 
 USE_PRETRAINED = True # false for own CNN
 MAX_EPOCHS = 2 # changed testing FR8 - old 100
@@ -22,6 +22,7 @@ N_SAMPLES = 1000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 USE_AUGMENTATION = False
+RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data)
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -34,7 +35,7 @@ def stratified_split(df, seed=42):
         temp_df, test_size=0.50, stratify=temp_df["label"], random_state=seed
     )
     return train_df, val_df, test_df
-
+    
 def report_class_balance(full_df, subsets):
     """Print the class proportions per subset and check they're within 1 percentage point."""
     full = full_df["label"].value_counts(normalize=True).sort_index() * 100
@@ -63,6 +64,12 @@ def train_model():
      # Step 2: Stratified 70/15/15 split (FR6)
     train_df, val_df, test_df = stratified_split(valid_images, seed=42)
     report_class_balance(valid_images, {"Train": train_df, "Validation": val_df, "Test": test_df})
+
+    if RELIABILITY_THRESHOLD is not None:
+        before = len(train_df)
+        train_df = train_df[train_df[LABEL_COLUMNS].max(axis=1) >= RELIABILITY_THRESHOLD]
+        print(f"Reliability filter: kept {len(train_df)} of {before} training galaxies")
+        print(train_df["label"].value_counts().sort_index()) # shows how many of each class remains because a lot will contain problem
 
     train_dataset = GalaxyDataset(train_df, augment=USE_AUGMENTATION)
     val_dataset = GalaxyDataset(val_df)
