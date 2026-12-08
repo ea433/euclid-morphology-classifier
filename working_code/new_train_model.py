@@ -13,15 +13,15 @@ load_dotenv(find_dotenv(usecwd=True), override=True)
 from prepare_dataset import prep_dataset
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import create_model, save_model
-from prepare_dataset import PROJECT_ROOT, LABEL_COLUMNS
+from prepare_dataset import PROJECT_ROOT, label_columns
 
 USE_PRETRAINED = True # false for own CNN
 MAX_EPOCHS = 2 # changed testing FR8 - old 100
 PATIENCE = 2 # changed testing FR8 - old 10
-N_SAMPLES = 1000
+N_SAMPLES = 10000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
-USE_AUGMENTATION = False
+USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
 RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data)
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
@@ -67,7 +67,7 @@ def train_model():
 
     if RELIABILITY_THRESHOLD is not None:
         before = len(train_df)
-        train_df = train_df[train_df[LABEL_COLUMNS].max(axis=1) >= RELIABILITY_THRESHOLD]
+        train_df = train_df[train_df[label_columns].max(axis=1) >= RELIABILITY_THRESHOLD]
         print(f"Reliability filter: kept {len(train_df)} of {before} training galaxies")
         print(train_df["label"].value_counts().sort_index()) # shows how many of each class remains because a lot will contain problem
 
@@ -116,9 +116,10 @@ def train_model():
     f"_n{N_SAMPLES or 'all'}"
     f"_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}"
     f"_{'aug' if USE_AUGMENTATION else 'noaug'}"
+    f"_{'rel' + str(int(RELIABILITY_THRESHOLD*100)) if RELIABILITY_THRESHOLD is not None else 'norel'}"
     f"_seed{SEED}.pt"
     )
-    model_path = PROJECT_ROOT / "models" / f"model_{run_name}"
+    model_path = PROJECT_ROOT / "models" / f"model_{run_name}" 
 
     # FR10 Data Visualisation with wandb
     wandb.init(
@@ -132,7 +133,8 @@ def train_model():
             "max_epochs": MAX_EPOCHS,
             "PATIENCE": PATIENCE,
             "class_weights": class_weights,
-            "augmentation": USE_AUGMENTATION
+            "augmentation": USE_AUGMENTATION,
+            "reliability_threshold": RELIABILITY_THRESHOLD
         },
     )
         
