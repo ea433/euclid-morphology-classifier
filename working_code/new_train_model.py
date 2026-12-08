@@ -16,13 +16,14 @@ from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT, label_columns
 
 USE_PRETRAINED = True # false for own CNN
-MAX_EPOCHS = 2 # changed testing FR8 - old 100
-PATIENCE = 2 # changed testing FR8 - old 10
+MAX_EPOCHS = 30 # changed testing FR8 - old 100
+PATIENCE = 5 # changed testing FR8 - old 10
 N_SAMPLES = 10000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
 RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data)
+LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means no label smoothing, 0.1 means 10%
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -91,18 +92,17 @@ def train_model():
     print("Using device:", device)  
 
     # Step 5: Define loss function and optimizer
-    loss_function = nn.CrossEntropyLoss()
 
     if USE_CLASS_WEIGHTS:
         counts = train_df["label"].value_counts().sort_index()
         weights = len(train_df) / (len(CLASS_NAMES) * counts)
         print("Class weights:", dict(zip(CLASS_NAMES, weights.round(2).tolist())))
         class_weights = torch.tensor(weights.values, dtype=torch.float32).to(device)
-        criterion = nn.CrossEntropyLoss(weight=class_weights)
+        criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=LABEL_SMOOTHING) # FR5 Label Smoothing
     else:
         print("Class weights: off")
-        criterion = nn.CrossEntropyLoss()
-
+        criterion = nn.CrossEntropyLoss(label_smoothing=LABEL_SMOOTHING) # FR5 Label Smoothing
+ 
     learning_rate = 0.0001 if USE_PRETRAINED else 0.001 # lower lr pretrained
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
@@ -117,6 +117,7 @@ def train_model():
     f"_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}"
     f"_{'aug' if USE_AUGMENTATION else 'noaug'}"
     f"_{'rel' + str(int(RELIABILITY_THRESHOLD*100)) if RELIABILITY_THRESHOLD is not None else 'norel'}"
+    f"_ls{LABEL_SMOOTHING}"
     f"_seed{SEED}.pt"
     )
     model_path = PROJECT_ROOT / "models" / f"model_{run_name}" 
@@ -134,7 +135,8 @@ def train_model():
             "PATIENCE": PATIENCE,
             "class_weights": class_weights,
             "augmentation": USE_AUGMENTATION,
-            "reliability_threshold": RELIABILITY_THRESHOLD
+            "reliability_threshold": RELIABILITY_THRESHOLD,
+            "label_smoothing": LABEL_SMOOTHING
         },
     )
         
@@ -156,7 +158,7 @@ def train_model():
             train_correct += (predictions.argmax(dim=1) == labels).sum().item()
             train_total += labels.size(0)
 
-            loss = loss_function(predictions, labels)
+            loss = criterion(predictions, labels)
 
             loss.backward()
 
