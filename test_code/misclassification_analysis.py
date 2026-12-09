@@ -7,6 +7,10 @@ import torch
 from torch.utils.data import DataLoader
 from torchvision.utils import save_image
 
+import matplotlib
+matplotlib.use("Agg")  # no display needed
+import matplotlib.pyplot as plt
+
 from prepare_dataset import prep_dataset, PROJECT_ROOT, label_columns
 from galaxy_dataset import GalaxyDataset
 from galaxy_model import load_model
@@ -76,6 +80,8 @@ if "in_extrapolated_selection" in eval_df.columns:
     print("\nError rate, extrapolated vs not:")
     print((1 - eval_df.groupby("in_extrapolated_selection")["correct"].mean()).round(3))
 
+print(f"Errors with confidence > 0.9: {(errors['confidence'] > 0.9).mean():.1%}")
+
 # 5. Image grids of the most confident mistakes per error type
 for t in range(len(CLASS_NAMES)):
     for p in range(len(CLASS_NAMES)):
@@ -86,7 +92,24 @@ for t in range(len(CLASS_NAMES)):
             continue
         worst = group.sort_values("confidence", ascending=False).head(N_EXAMPLES)
         label = f"true-{CLASS_NAMES[t]}_pred-{CLASS_NAMES[p]}".replace("/", "-")
-        save_image([dataset[i][0] for i in worst.index], OUT_DIR / f"{label}.png", nrow=4)
+
+        fig, axes = plt.subplots(4, 4, figsize=(12, 13))
+        for ax, (i, row) in zip(axes.flat, worst.iterrows()):
+            image = dataset[i][0].squeeze(0).numpy()  # 1x224x224 -> 224x224
+            ax.imshow(image, cmap="gray")
+            ax.set_title(
+                f"{row['object_id']}\n"
+                f"Model {row['confidence']:.2f} | Zoobot {row['zoobot_top_fraction']:.2f}",
+                fontsize=8
+            )
+            ax.axis("off")
+        for ax in axes.flat[len(worst):]:
+            ax.axis("off")
+        fig.suptitle(label, fontsize=12)
+        fig.tight_layout()
+        fig.savefig(OUT_DIR / f"{label}.png", dpi=120)
+        plt.close(fig)
+
         worst[["object_id", "tile_index", "confidence", "zoobot_top_fraction"] + label_columns] \
             .to_csv(OUT_DIR / f"{label}.csv", index=False)
 
