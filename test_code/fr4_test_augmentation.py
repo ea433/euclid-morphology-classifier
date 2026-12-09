@@ -10,7 +10,7 @@ from galaxy_dataset import GalaxyDataset
 df = prep_dataset(n_samples=10, seed=42)
 df = df[df["image_exists"]]
 
-train_dataset = GalaxyDataset(df, augment=True)
+train_dataset = GalaxyDataset(df, augment=True, rotation="rot90")
 val_dataset = GalaxyDataset(df)
 
 #1 same galaxy fetched 8x with augmentation

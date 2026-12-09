@@ -16,14 +16,16 @@ from galaxy_model import create_model, save_model
 from prepare_dataset import PROJECT_ROOT, label_columns
 
 USE_PRETRAINED = True # false for own CNN
-MAX_EPOCHS = 30 # changed testing FR8 - old 100
-PATIENCE = 5 # changed testing FR8 - old 10
+MAX_EPOCHS = 100 # changed testing FR8 - old 100
+PATIENCE = 10 # changed testing FR8 - old 10
 N_SAMPLES = 10000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
 RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data)
 LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means no label smoothing, 0.1 means 10%
+ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
+# / testing if only 90% rotations augment data but do not present them as problem morphologies
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -72,7 +74,7 @@ def train_model():
         print(f"Reliability filter: kept {len(train_df)} of {before} training galaxies")
         print(train_df["label"].value_counts().sort_index()) # shows how many of each class remains because a lot will contain problem
 
-    train_dataset = GalaxyDataset(train_df, augment=USE_AUGMENTATION)
+    train_dataset = GalaxyDataset(train_df, augment=USE_AUGMENTATION, rotation=ROTATION)
     val_dataset = GalaxyDataset(val_df)
     test_dataset = GalaxyDataset(test_df)   # only used for the final evaluation
 
@@ -93,6 +95,7 @@ def train_model():
 
     # Step 5: Define loss function and optimizer
 
+    class_weights = None
     if USE_CLASS_WEIGHTS:
         counts = train_df["label"].value_counts().sort_index()
         weights = len(train_df) / (len(CLASS_NAMES) * counts)
@@ -115,7 +118,7 @@ def train_model():
     f"model_{'convnext' if USE_PRETRAINED else 'cnn'}"
     f"_n{N_SAMPLES or 'all'}"
     f"_{'cw' if USE_CLASS_WEIGHTS else 'nocw'}"
-    f"_{'aug' if USE_AUGMENTATION else 'noaug'}"
+    f"_{('aug' + ROTATION) if USE_AUGMENTATION else 'noaug'}"
     f"_{'rel' + str(int(RELIABILITY_THRESHOLD*100)) if RELIABILITY_THRESHOLD is not None else 'norel'}"
     f"_ls{LABEL_SMOOTHING}"
     f"_seed{SEED}.pt"
@@ -136,7 +139,8 @@ def train_model():
             "class_weights": class_weights,
             "augmentation": USE_AUGMENTATION,
             "reliability_threshold": RELIABILITY_THRESHOLD,
-            "label_smoothing": LABEL_SMOOTHING
+            "label_smoothing": LABEL_SMOOTHING,
+            "rotation:": ROTATION
         },
     )
         
@@ -241,7 +245,6 @@ def train_model():
             "validation__macro_f1": val_f1,
             "validation_problem_f1": f1_score(val_labels, val_preds, average=None)[2],
             "validation_loss": val_loss,
-            "validation_baseline": val_baseline,
         })
 
         if val_f1 > best_f1:

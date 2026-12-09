@@ -1,17 +1,23 @@
+import random
+import torchvision.transforms.functional as F
+
 from PIL import Image
 from torchvision import transforms
 from prepare_dataset import prep_dataset
 from torch.utils.data import Dataset, DataLoader
 
-def get_transform(augment=False):
+class RandomRotate90:
+    def __call__(self, img):
+        return F.rotate(img, random.choice([0, 90, 180, 270]))
+
+def get_transform(augment=False, rotation="free"):
     steps = [transforms.Resize((224, 224))]
     if augment: # FR4 only for training images
-        steps += [
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomVerticalFlip(),
-            transforms.RandomRotation(degrees=180,
-                                      interpolation=transforms.InterpolationMode.BILINEAR)
-        ]
+        steps += [transforms.RandomHorizontalFlip(), transforms.RandomVerticalFlip()]
+        if rotation == "rot90":
+            steps.append(RandomRotate90())
+        else:
+            steps.append(transforms.RandomRotation(degrees=180, interpolation=transforms.InterpolationMode.BILINEAR))
     steps.append(transforms.ToTensor())
     return transforms.Compose(steps)
 
@@ -26,12 +32,11 @@ def process_image(image_path, transform):
 # Step 2: Create a PyTorch Dataset
 class GalaxyDataset(Dataset):
 
-    def __init__(self, dataframe, augment=False):
+    def __init__(self, dataframe, augment=False, rotation="free"):
         self.df = dataframe.reset_index(drop=True)
-        self.transform = get_transform(augment)
+        self.transform = get_transform(augment, rotation)
 
         self.label_columns = [
-
             "smooth-or-featured_smooth_fraction",
             "smooth-or-featured_featured-or-disk_fraction",
             "smooth-or-featured_problem_fraction"
