@@ -1,0 +1,21 @@
+Model: model_convnext_nall_seed42.pt
+Test galaxies: 57017
+
+Accuracy: 0.924
+Macro F1: 0.880
+Majority baseline: 0.563
+
+               precision    recall  f1-score   support
+
+       Smooth      0.940     0.941     0.941     32108
+Featured/Disk      0.899     0.931     0.915     21924
+      Problem      0.939     0.675     0.785      2985
+
+     accuracy                          0.924     57017
+    macro avg      0.926     0.849     0.880     57017
+ weighted avg      0.924     0.924     0.923     57017
+
+Confusion matrix (rows = true, columns = predicted):
+[[30228  1790    90]
+ [ 1461 20422    41]
+ [  475   495  2015]]

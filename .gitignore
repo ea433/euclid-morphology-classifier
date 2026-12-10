@@ -24,7 +24,6 @@ models/
 *.tar
 *.csv
 *.jpg
-logs/
 models/
 
 wandb/

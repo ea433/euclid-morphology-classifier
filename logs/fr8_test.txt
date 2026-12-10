@@ -1,0 +1,73 @@
+Sampled 10000 galaxies, 0 without an image
+Smooth: 5584
+Featured/Disk: 3879
+Problem: 537
+Full dataset: Smooth 55.8%, Featured/Disk 38.8%, Problem 5.4%
+Train (7000): Smooth 55.8%, Featured/Disk 38.8%, Problem 5.4% | max difference 0.00 pp ACCEPTABLE
+Validation (1500): Smooth 55.8%, Featured/Disk 38.8%, Problem 5.4% | max difference 0.04 pp ACCEPTABLE
+Test (1500): Smooth 55.9%, Featured/Disk 38.8%, Problem 5.3% | max difference 0.04 pp ACCEPTABLE
+Batch image shape: torch.Size([32, 1, 224, 224])
+Using device: cuda
+Epoch 1/5 | Training loss: 0.2841 | Validation accuracy: 89.27%
+
+Confusion Matrix:
+[[778  57   2]
+ [ 69 512   1]
+ [ 12  20  49]]
+Epoch 1: validation macro F1 = 0.843
+Model saved to /home/delta/Documents/Ethan/euclid-morphology-classifier/models/model_convnext_nall_seed42.pt
+Best epoch: 1 with validation macro F1 0.843
+
+Classification Report:
+Smooth: Precision=0.906, Recall=0.930, F1=0.917, Support=837
+Featured/Disk: Precision=0.869, Recall=0.880, F1=0.874, Support=582
+Problem: Precision=0.942, Recall=0.605, F1=0.737, Support=81
+Epoch 2/5 | Training loss: 0.1721 | Validation accuracy: 90.53%
+
+Confusion Matrix:
+[[788  44   5]
+ [ 74 505   3]
+ [  8   8  65]]
+Epoch 2: validation macro F1 = 0.885
+Model saved to /home/delta/Documents/Ethan/euclid-morphology-classifier/models/model_convnext_nall_seed42.pt
+Best epoch: 2 with validation macro F1 0.885
+
+Classification Report:
+Smooth: Precision=0.906, Recall=0.941, F1=0.923, Support=837
+Featured/Disk: Precision=0.907, Recall=0.868, F1=0.887, Support=582
+Problem: Precision=0.890, Recall=0.802, F1=0.844, Support=81
+Epoch 3/5 | Training loss: 0.1134 | Validation accuracy: 91.80%
+
+Confusion Matrix:
+[[793  41   3]
+ [ 56 524   2]
+ [ 13   8  60]]
+Epoch 3: validation macro F1 = 0.888
+Model saved to /home/delta/Documents/Ethan/euclid-morphology-classifier/models/model_convnext_nall_seed42.pt
+Best epoch: 3 with validation macro F1 0.888
+
+Classification Report:
+Smooth: Precision=0.920, Recall=0.947, F1=0.933, Support=837
+Featured/Disk: Precision=0.914, Recall=0.900, F1=0.907, Support=582
+Problem: Precision=0.923, Recall=0.741, F1=0.822, Support=81
+Epoch 4/5 | Training loss: 0.0810 | Validation accuracy: 91.00%
+
+Confusion Matrix:
+[[777  55   5]
+ [ 46 519  17]
+ [  8   4  69]]
+Epoch 4: validation macro F1 = 0.876
+Best epoch: 3 with validation macro F1 0.888
+
+Classification Report:
+Smooth: Precision=0.935, Recall=0.928, F1=0.932, Support=837
+Featured/Disk: Precision=0.898, Recall=0.892, F1=0.895, Support=582
+Problem: Precision=0.758, Recall=0.852, F1=0.802, Support=81
+Epoch 5/5 | Training loss: 0.0679 | Validation accuracy: 89.33%
+
+Confusion Matrix:
+[[724 104   9]
+ [ 21 559   2]
+ [  9  15  57]]
+Epoch 5: validation macro F1 = 0.854
+No improvement for 2 epochs, stopping early.

@@ -87,6 +87,9 @@ for t in range(len(CLASS_NAMES)):
         print(f"Saved {label}_gradcam.png")
 
 # 4. For comparison: correct predictions per class
+CORRECT_DIR = RESULTS_DIR / "gradcam_correct"
+CORRECT_DIR.mkdir(parents=True, exist_ok=True)
+
 correct = preds[preds["correct"]]
 
 for c in range(len(CLASS_NAMES)):
