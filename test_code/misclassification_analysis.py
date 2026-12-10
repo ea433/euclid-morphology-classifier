@@ -1,3 +1,4 @@
+from curses.ascii import US
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "working_code"))
@@ -16,7 +17,7 @@ from galaxy_dataset import GalaxyDataset
 from galaxy_model import load_model
 from new_train_model import stratified_split, CLASS_NAMES
 
-MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_seed42.pt"   # later: your final model
+MODEL_PATH = PROJECT_ROOT / "models" / "model_model_convnext_n10000_cw_augrot90_rel60_ls0.1_seed42.pt_colour"   # later: your final model
 EVAL_SET = "val"          # later, for the final analysis: "test"
 N_SAMPLES = 10000          # must match how the model was trained
 SPLIT_SEED = 42           # must match the training split
@@ -27,13 +28,13 @@ OUT_DIR = PROJECT_ROOT / "logs" / "misclassification" / f"{MODEL_PATH.stem}_{EVA
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # 1. The same split as in training
-df = prep_dataset(n_samples=N_SAMPLES, seed=SPLIT_SEED)
+df = prep_dataset(n_samples=N_SAMPLES, seed=SPLIT_SEED, image_set="colour" if USE_COLOUR else "grey")
 df = df[df["image_exists"]]
 _, val_df, test_df = stratified_split(df, seed=SPLIT_SEED)
 eval_df = (val_df if EVAL_SET == "val" else test_df).reset_index(drop=True)
 print(f"Evaluating {len(eval_df)} galaxies ({EVAL_SET})")
 
-dataset = GalaxyDataset(eval_df)                       # no augmentation
+dataset = GalaxyDataset(eval_df, colour=USE_COLOUR)                       # no augmentation
 loader = DataLoader(dataset, batch_size=64, shuffle=False, num_workers=8)
 
 # 2. Predict, keeping the probabilities
@@ -96,8 +97,11 @@ for t in range(len(CLASS_NAMES)):
 
         fig, axes = plt.subplots(4, 4, figsize=(12, 13))
         for ax, (i, row) in zip(axes.flat, worst.iterrows()):
-            image = dataset[i][0].squeeze(0).numpy()  # 1x224x224 -> 224x224
-            ax.imshow(image, cmap="gray")
+            image = dataset[i][0]
+            if USE_COLOUR:
+                ax.imshow(image.permute(1, 2, 0).numpy())  # Cx224x224 -> 224x224xC
+            else:
+                ax.imshow(image.squeeze(0).numpy(), cmap="gray")  # 1x224x224 -> 224x224
             ax.set_title(
                 f"{row['object_id']}\n"
                 f"Model {row['confidence']:.2f} | Zoobot {row['zoobot_top_fraction']:.2f}",

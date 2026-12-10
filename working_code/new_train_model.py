@@ -18,7 +18,7 @@ from prepare_dataset import PROJECT_ROOT, label_columns
 USE_PRETRAINED = True # false for own CNN
 MAX_EPOCHS = 100 # changed testing FR8 - old 100
 PATIENCE = 10 # changed testing FR8 - old 10
-N_SAMPLES = 10000
+N_SAMPLES = None
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
