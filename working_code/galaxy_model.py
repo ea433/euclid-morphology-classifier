@@ -32,37 +32,31 @@ class GalaxyCNN(nn.Module):
         return x
 
 
-def create_model(use_pretrained=False):
-    """Return either the pretrained Zoobot model or the prototype CNN (baseline)."""
+def create_model(use_pretrained=False, use_colour=False):
     if use_pretrained:
-        # Pretrained Zoobot encoder (greyscale ConvNeXt-Nano) + new head with 3 classes
-        return timm.create_model(
-            "hf_hub:mwalmsley/zoobot-encoder-greyscale-convnext_nano",
-            pretrained=True,
-            num_classes=3,
-            in_chans=1,
-            pretrained_cfg_overlay=dict(input_size=(1, 224, 224)),
-        )
-
-    # Prototype CNN (baseline), expects 128 x 128 images
+        name = ("hf_hub:mwalmsley/zoobot-encoder-convnext_nano" if use_colour
+                else "hf_hub:mwalmsley/zoobot-encoder-greyscale-convnext_nano")
+        channels = 3 if use_colour else 1
+        return timm.create_model(name, pretrained=True, num_classes=3, in_chans=channels,
+                                 pretrained_cfg_overlay=dict(input_size=(channels, 224, 224)))
     return GalaxyCNN()
 
 
-def save_model(model, path, use_pretrained):
+def save_model(model, path, use_pretrained, use_colour=False):
     """Save the model's learned weights to a file (FR7)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({
-        "state_dict": model.state_dict(),   # all learned weights
-        "use_pretrained": use_pretrained,   # which model type, so it can be rebuilt
-    }, path)
+    torch.save({"state_dict": model.state_dict(),
+                "use_pretrained": use_pretrained,
+                "use_colour": use_colour}, path)
     print(f"Model saved to {path}")
 
 
 def load_model(path, device="cpu"):
     """Rebuild the model and load the saved weights into it (FR7)."""
     checkpoint = torch.load(path, map_location=device)
-    model = create_model(use_pretrained=checkpoint["use_pretrained"])
+    model = create_model(use_pretrained=checkpoint["use_pretrained"], 
+                         use_colour=checkpoint.get("use_colour", False))
     model.load_state_dict(checkpoint["state_dict"])
     model.to(device)
     model.eval()   # evaluation mode, for predictions

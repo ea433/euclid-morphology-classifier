@@ -26,6 +26,7 @@ RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data)
 LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means no label smoothing, 0.1 means 10%
 ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
 # / testing if only 90% rotations augment data but do not present them as problem morphologies
+USE_COLOUR = True
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -57,7 +58,7 @@ def train_model():
     torch.manual_seed(SEED)
     run_start = time.time()
     print(f"Run started: {datetime.now():%Y-%m-%d %H:%M:%S}")
-    df = prep_dataset(n_samples=N_SAMPLES, seed=SEED) # change seed for different galaxy set; changed testing FR8       
+    df = prep_dataset(n_samples=N_SAMPLES, seed=SEED, image_set = "colour" if USE_COLOUR else "grey") # change seed for different galaxy set; changed testing FR8       
     valid_images = df[df["image_exists"]]
 
     class_counts = valid_images["label"].value_counts().sort_index()
@@ -74,9 +75,9 @@ def train_model():
         print(f"Reliability filter: kept {len(train_df)} of {before} training galaxies")
         print(train_df["label"].value_counts().sort_index()) # shows how many of each class remains because a lot will contain problem
 
-    train_dataset = GalaxyDataset(train_df, augment=USE_AUGMENTATION, rotation=ROTATION)
-    val_dataset = GalaxyDataset(val_df)
-    test_dataset = GalaxyDataset(test_df)   # only used for the final evaluation
+    train_dataset = GalaxyDataset(train_df, augment=USE_AUGMENTATION, rotation=ROTATION, colour=USE_COLOUR)
+    val_dataset = GalaxyDataset(val_df, colour=USE_COLOUR)
+    test_dataset = GalaxyDataset(test_df, colour=USE_COLOUR)   # only used for the final evaluation
 
     # Step 3: Create DataLoaders
     train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
@@ -87,7 +88,7 @@ def train_model():
     print("Batch image shape:", images.shape)
 
     # Step 4: Initialize the CNN
-    model = create_model(use_pretrained=USE_PRETRAINED)
+    model = create_model(use_pretrained=USE_PRETRAINED, use_colour=USE_COLOUR)  # FR2 Pretrained ConvNeXt + colour images (FR+)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"  
     model = model.to(device)                                  
@@ -122,6 +123,7 @@ def train_model():
     f"_{'rel' + str(int(RELIABILITY_THRESHOLD*100)) if RELIABILITY_THRESHOLD is not None else 'norel'}"
     f"_ls{LABEL_SMOOTHING}"
     f"_seed{SEED}.pt"
+    f"_{'colour' if USE_COLOUR else 'grey'}"
     )
     model_path = PROJECT_ROOT / "models" / f"model_{run_name}" 
 
@@ -140,7 +142,8 @@ def train_model():
             "augmentation": USE_AUGMENTATION,
             "reliability_threshold": RELIABILITY_THRESHOLD,
             "label_smoothing": LABEL_SMOOTHING,
-            "rotation:": ROTATION
+            "rotation:": ROTATION,
+            "colour": USE_COLOUR
         },
     )
         
@@ -251,7 +254,7 @@ def train_model():
             best_f1 = val_f1
             best_epoch = epoch + 1
             epochs_without_improvement = 0
-            save_model(model, model_path, USE_PRETRAINED)    # keep the best model so far
+            save_model(model, model_path, USE_PRETRAINED, USE_COLOUR)    # keep the best model so far
         else:
             epochs_without_improvement += 1
             if epochs_without_improvement >= PATIENCE:

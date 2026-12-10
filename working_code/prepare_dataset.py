@@ -6,7 +6,11 @@ DATA_DIR = PROJECT_ROOT / "data"
 
 CSV_PATH = DATA_DIR / "morphology_catalogue.csv"
 #IMAGE_ROOT = DATA_DIR / "cutouts_jpg_gz_arcsinh_vis_only.tar" 
-IMAGE_ROOT = DATA_DIR / "images"
+
+IMAGE_SETS = {
+    "grey":   (DATA_DIR / "images_grayscale", "vis_only"),
+    "colour": (DATA_DIR / "images_vis_y",     "vis_y"),
+}
 
 label_columns = [
     "smooth-or-featured_smooth_fraction",
@@ -15,7 +19,8 @@ label_columns = [
 ]
 NEEDED_COLUMNS = ["object_id", "tile_index"] + label_columns
 
-def prep_dataset(n_samples=10000, seed=42): # default (42) is only used when no seed is given, set seed in new_train_model.py to change it between runs
+def prep_dataset(n_samples=10000, seed=42, image_set="grey"): # default (42) is only used when no seed is given, set seed in new_train_model.py to change it between runs
+    image_root, suffix = IMAGE_SETS[image_set]
     # 1. Load the full catalogue (only the needed columns)
     
     def is_needed(column_name):
@@ -38,11 +43,8 @@ def prep_dataset(n_samples=10000, seed=42): # default (42) is only used when no 
         tile = (row["tile_index"])
         object_id = (row["object_id"]).replace("-", "NEG")
 
-        filename = (
-            f"{tile}_{object_id}_gz_arcsinh_vis_only.jpg"
-        )
-
-        return IMAGE_ROOT / tile / filename
+        filename = f"{tile}_{object_id}_gz_arcsinh_{suffix}.jpg"
+        return image_root / tile / filename
 
     # Check which images exist, and report how many are missing
     df["image_path"] = df.apply(get_image_path, axis=1)

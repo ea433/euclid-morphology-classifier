@@ -21,9 +21,9 @@ def get_transform(augment=False, rotation="free"):
     steps.append(transforms.ToTensor())
     return transforms.Compose(steps)
 
-def process_image(image_path, transform):
+def process_image(image_path, transform, colour=False):
     with Image.open(image_path) as img:
-        img = img.convert("L")
+        img = img.convert("RGB" if colour else "L")
         image_tensor = transform(img)
 
     return image_tensor
@@ -31,10 +31,10 @@ def process_image(image_path, transform):
 
 # Step 2: Create a PyTorch Dataset
 class GalaxyDataset(Dataset):
-
-    def __init__(self, dataframe, augment=False, rotation="free"):
+    def __init__(self, dataframe, augment=False, rotation="free", colour=False):
         self.df = dataframe.reset_index(drop=True)
         self.transform = get_transform(augment, rotation)
+        self.colour = colour
 
         self.label_columns = [
             "smooth-or-featured_smooth_fraction",

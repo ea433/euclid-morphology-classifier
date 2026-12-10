@@ -14,16 +14,18 @@ from working_code.new_train_model import stratified_split, CLASS_NAMES
 # ===== Settings: must match the training run =====
 N_SAMPLES = None
 SEED = 42
+USE_COLOUR = False # added 10/12
+
 MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_seed42.pt"
 RESULT_PATH = PROJECT_ROOT / "logs" / "eval_nall_seed42.txt"
 
 # 1. Rebuild the same test set as during training  
-df = prep_dataset(n_samples=N_SAMPLES, seed=SEED)
+df = prep_dataset(n_samples=N_SAMPLES, seed=SEED, image_set="colour" if USE_COLOUR else "grey") # added 10/12
 df = df[df["image_exists"]]
 _, _, test_df = stratified_split(df, seed=SEED)
 print(f"Test set: {len(test_df)} galaxies")
 
-test_loader = DataLoader(GalaxyDataset(test_df), batch_size=64, shuffle=False, num_workers=8)
+test_loader = DataLoader(GalaxyDataset(test_df, colour=USE_COLOUR), batch_size=64, shuffle=False, num_workers=8)
 
 # 2. Load the saved model
 device = "cuda" if torch.cuda.is_available() else "cpu"
