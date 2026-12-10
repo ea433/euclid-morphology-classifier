@@ -48,7 +48,7 @@ class GalaxyDataset(Dataset):
     def __getitem__(self, index):
         row = self.df.iloc[index]
 
-        image = process_image(row["image_path"], self.transform)
+        image = process_image(row["image_path"], self.transform, self.colour)
 
         fractions = row[self.label_columns]
         label = int(fractions.to_numpy().argmax())

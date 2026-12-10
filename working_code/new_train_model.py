@@ -22,7 +22,7 @@ N_SAMPLES = 10000
 SEED = 42
 USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
 USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
-RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data)
+RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data) - 0.6 standard 
 LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means no label smoothing, 0.1 means 10%
 ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
 # / testing if only 90% rotations augment data but do not present them as problem morphologies

@@ -18,9 +18,10 @@ from new_train_model import stratified_split, CLASS_NAMES
 
 MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_seed42.pt"   # later: your final model
 EVAL_SET = "val"          # later, for the final analysis: "test"
-N_SAMPLES = None          # must match how the model was trained
+N_SAMPLES = 10000          # must match how the model was trained
 SPLIT_SEED = 42           # must match the training split
 N_EXAMPLES = 16           # images per error type in the grids
+USE_COLOUR = True
 
 OUT_DIR = PROJECT_ROOT / "logs" / "misclassification" / f"{MODEL_PATH.stem}_{EVAL_SET}"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
