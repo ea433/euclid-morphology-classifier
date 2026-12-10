@@ -85,4 +85,42 @@ for t in range(len(CLASS_NAMES)):
         fig.savefig(OUT_DIR / f"{label}_gradcam.png", dpi=110)
         plt.close(fig)
         print(f"Saved {label}_gradcam.png")
+
+# 4. For comparison: correct predictions per class
+correct = preds[preds["correct"]]
+
+for c in range(len(CLASS_NAMES)):
+    group = (correct[correct["true"] == c]
+             .sort_values("confidence", ascending=False)
+             .head(N_EXAMPLES)
+             .reset_index(drop=True))
+    if group.empty:
+        continue
+
+    dataset = GalaxyDataset(group, colour=USE_COLOUR)
+    fig, axes = plt.subplots(len(group), 2, figsize=(6, 3 * len(group)))
+    axes = np.atleast_2d(axes)
+
+    for k in range(len(group)):
+        row = group.iloc[k]
+        image, _ = dataset[k]
+        x = image.unsqueeze(0).to(device)
+        heat = cam(input_tensor=x, targets=[ClassifierOutputTarget(c)])[0]
+        rgb = to_rgb(image)
+
+        axes[k, 0].imshow(rgb)
+        axes[k, 0].set_title(f"{row['object_id']}\nmodel {row['confidence']:.2f} | "
+                             f"Zoobot {row['zoobot_top_fraction']:.2f}", fontsize=8)
+        axes[k, 1].imshow(show_cam_on_image(rgb, heat, use_rgb=True))
+        axes[k, 1].set_title(f"why '{CLASS_NAMES[c]}' (correct)", fontsize=8)
+        for ax in axes[k]:
+            ax.axis("off")
+
+    label = f"correct-{CLASS_NAMES[c]}".replace("/", "-")
+    fig.suptitle(label, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(OUT_DIR / f"{label}_gradcam.png", dpi=110)
+    plt.close(fig)
+    print(f"Saved {label}_gradcam.png")
+    
 print(f"\nAll heatmaps in {OUT_DIR}")
