@@ -18,7 +18,7 @@ from galaxy_model import load_model
 from new_train_model import CLASS_NAMES
 
 # ===== Settings: must match the misclassification analysis you ran =====
-MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_n10000_..._seed42.pt"   # ← exact name
+MODEL_PATH = PROJECT_ROOT / "models" / "model_model_convnext_n10000_cw_augrot90_rel60_ls0.1_seed42.pt_colour"   # ← exact name
 USE_COLOUR = True
 EVAL_SET = "val"
 N_EXAMPLES = 8          # galaxies per error type
@@ -85,5 +85,4 @@ for t in range(len(CLASS_NAMES)):
         fig.savefig(OUT_DIR / f"{label}_gradcam.png", dpi=110)
         plt.close(fig)
         print(f"Saved {label}_gradcam.png")
-
 print(f"\nAll heatmaps in {OUT_DIR}")
