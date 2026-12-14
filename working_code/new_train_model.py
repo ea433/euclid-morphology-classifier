@@ -18,7 +18,7 @@ from prepare_dataset import PROJECT_ROOT, label_columns
 USE_PRETRAINED = True # false for own CNN
 MAX_EPOCHS = 100 # changed testing FR8 - old 100
 PATIENCE = 10 # changed testing FR8 - old 10
-N_SAMPLES = 10000
+N_SAMPLES = None
 SEED = 42
 USE_CLASS_WEIGHTS = False # FR9 Class Weighting 
 USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
@@ -27,6 +27,10 @@ LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means
 ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
 # / testing if only 90% rotations augment data but do not present them as problem morphologies
 USE_COLOUR = True
+
+USE_PLATEAU = False
+PLATEAU_PATIENCE = 3
+PLATEAU_FACTOR = 0.5
 
 CLASS_NAMES = ["Smooth", "Featured/Disk", "Problem"]
 
@@ -107,8 +111,13 @@ def train_model():
         print("Class weights: off")
         criterion = nn.CrossEntropyLoss(label_smoothing=LABEL_SMOOTHING) # FR5 Label Smoothing
  
-    learning_rate = 0.00001 if USE_PRETRAINED else 0.001 # lower lr pretrained
+    learning_rate = 0.000003 if USE_PRETRAINED else 0.001 # lower lr pretrained
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+
+    scheduler = None
+    if USE_PLATEAU:
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer, mode="max", factor=PLATEAU_FACTOR, patience=PLATEAU_PATIENCE) # for loss, use mode min where lower is better
 
     # Step 6: Train for five epochs
     best_f1 = -1
@@ -125,6 +134,7 @@ def train_model():
     f"_seed{SEED}.pt"
     f"_{'colour' if USE_COLOUR else 'grey'}"
     f"_lr{learning_rate}"
+    f"_plateau{PLATEAU_PATIENCE}" if USE_PLATEAU else ""
     )
 
     model_path = PROJECT_ROOT / "models" / f"model_{run_name}" 
@@ -183,7 +193,7 @@ def train_model():
         model.eval()
 
         correct = 0
-        total = 0
+        total = 0  
 
         with torch.no_grad():
             for images, labels in val_loader:
@@ -237,10 +247,14 @@ def train_model():
 
         per_class_f1 = f1_score(val_labels, val_preds, average=None, labels=[0, 1, 2], zero_division=0)
         val_smooth_f1, val_featured_f1, val_problem_f1 = per_class_f1
-        
+
         # FR8: early stopping on validation macro F1
         val_f1 = f1_score(val_labels, val_preds, average="macro")   
         print(f"Epoch {epoch + 1}: validation macro F1 = {val_f1:.3f}")
+
+        if scheduler is not None:
+            scheduler.step(val_f1)
+        current_lr = optimizer.param_groups[0]["lr"]
 
         epoch_minutes = (time.time() - epoch_start) / 60
         print(f"[{datetime.now():%H:%M:%S}] Epoch {epoch + 1} took {epoch_minutes:.1f} minutes")
@@ -256,6 +270,7 @@ def train_model():
             "validation_featured_f1": val_featured_f1,
             "validation_problem_f1": val_problem_f1,
             "validation_loss": val_loss,
+            "learning_rate": current_lr,
         })
 
         if val_f1 > best_f1:
