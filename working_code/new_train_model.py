@@ -27,6 +27,7 @@ LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means
 ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
 # / testing if only 90% rotations augment data but do not present them as problem morphologies
 USE_COLOUR = True
+RESUME_FROM = "models/model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt"
 
 USE_PLATEAU = False
 PLATEAU_PATIENCE = 3
@@ -94,6 +95,11 @@ def train_model():
     # Step 4: Initialize the CNN
     model = create_model(use_pretrained=USE_PRETRAINED, use_colour=USE_COLOUR)  # FR2 Pretrained ConvNeXt + colour images (FR+)
 
+    if RESUME_FROM is not None:
+        checkpoint = torch.load(RESUME_FROM, map_location="cpu")
+        model.load_state_dict(checkpoint["state_dict"])
+        print(f"Resumed weights from {RESUME_FROM}")
+
     device = "cuda" if torch.cuda.is_available() else "cpu"  
     model = model.to(device)                                  
     print("Using device:", device)  
@@ -134,7 +140,8 @@ def train_model():
     f"_seed{SEED}.pt"
     f"_{'colour' if USE_COLOUR else 'grey'}"
     f"_lr{learning_rate}"
-    f"_plateau{PLATEAU_PATIENCE}" if USE_PLATEAU else ""
+    f"{'_plateau' + str(PLATEAU_PATIENCE) if USE_PLATEAU else ''}"
+    f"{'_resumed' if RESUME_FROM else ''}"
     )
 
     model_path = PROJECT_ROOT / "models" / f"model_{run_name}" 
