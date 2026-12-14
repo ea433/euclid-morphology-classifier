@@ -19,7 +19,7 @@ from new_train_model import stratified_split, CLASS_NAMES
 
 MODEL_PATH = PROJECT_ROOT / "models" / "model_model_convnext_n10000_cw_augrot90_rel60_ls0.1_seed42.pt_colour"   # later: your final model
 EVAL_SET = "val"          # later, for the final analysis: "test"
-N_SAMPLES = 10000          # must match how the model was trained
+N_SAMPLES = None          # must match how the model was trained
 SPLIT_SEED = 42           # must match the training split
 N_EXAMPLES = 16           # images per error type in the grids
 USE_COLOUR = True
