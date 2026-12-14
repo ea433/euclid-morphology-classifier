@@ -18,11 +18,11 @@ from prepare_dataset import PROJECT_ROOT, label_columns
 USE_PRETRAINED = True # false for own CNN
 MAX_EPOCHS = 100 # changed testing FR8 - old 100
 PATIENCE = 10 # changed testing FR8 - old 10
-N_SAMPLES = None
+N_SAMPLES = 10000
 SEED = 42
-USE_CLASS_WEIGHTS = True # FR9 Class Weighting 
+USE_CLASS_WEIGHTS = False # FR9 Class Weighting 
 USE_AUGMENTATION = True # FR4 Data Augmentation (only for training data)
-RELIABILITY_THRESHOLD = 0.6 # FR3 Reliability filter (only for training data) - 0.6 standard 
+RELIABILITY_THRESHOLD = None # FR3 Reliability filter (only for training data) - 0.6 standard 
 LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means no label smoothing, 0.1 means 10%
 ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
 # / testing if only 90% rotations augment data but do not present them as problem morphologies
@@ -107,7 +107,7 @@ def train_model():
         print("Class weights: off")
         criterion = nn.CrossEntropyLoss(label_smoothing=LABEL_SMOOTHING) # FR5 Label Smoothing
  
-    learning_rate = 0.0001 if USE_PRETRAINED else 0.001 # lower lr pretrained
+    learning_rate = 0.00001 if USE_PRETRAINED else 0.001 # lower lr pretrained
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
     # Step 6: Train for five epochs
@@ -124,7 +124,9 @@ def train_model():
     f"_ls{LABEL_SMOOTHING}"
     f"_seed{SEED}.pt"
     f"_{'colour' if USE_COLOUR else 'grey'}"
+    f"_lr{learning_rate}"
     )
+
     model_path = PROJECT_ROOT / "models" / f"model_{run_name}" 
 
     # FR10 Data Visualisation with wandb
@@ -143,7 +145,8 @@ def train_model():
             "reliability_threshold": RELIABILITY_THRESHOLD,
             "label_smoothing": LABEL_SMOOTHING,
             "rotation:": ROTATION,
-            "colour": USE_COLOUR
+            "colour": USE_COLOUR,
+            "learning_rate": learning_rate,
         },
     )
         
@@ -232,6 +235,9 @@ def train_model():
         print("\nConfusion Matrix:")
         print(confusion.numpy())
 
+        per_class_f1 = f1_score(val_labels, val_preds, average=None, labels=[0, 1, 2], zero_division=0)
+        val_smooth_f1, val_featured_f1, val_problem_f1 = per_class_f1
+        
         # FR8: early stopping on validation macro F1
         val_f1 = f1_score(val_labels, val_preds, average="macro")   
         print(f"Epoch {epoch + 1}: validation macro F1 = {val_f1:.3f}")
@@ -246,7 +252,9 @@ def train_model():
             "train_accuracy": train_accuracy,
             "validation_accuracy": accuracy,
             "validation__macro_f1": val_f1,
-            "validation_problem_f1": f1_score(val_labels, val_preds, average=None)[2],
+            "validation_smooth_f1": val_smooth_f1,
+            "validation_featured_f1": val_featured_f1,
+            "validation_problem_f1": val_problem_f1,
             "validation_loss": val_loss,
         })
 
