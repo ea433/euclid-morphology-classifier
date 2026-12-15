@@ -14,9 +14,9 @@ from working_code.new_train_model import stratified_split, CLASS_NAMES
 # ===== Settings: must match the training run =====
 N_SAMPLES = None
 SEED = 42
-USE_COLOUR = False # added 10/12
+USE_COLOUR = True # added 10/12
 
-MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_seed42.pt"
+MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt_val"
 RESULT_PATH = PROJECT_ROOT / "logs" / "eval_nall_seed42.txt"
 
 # 1. Rebuild the same test set as during training  

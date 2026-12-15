@@ -18,12 +18,12 @@ from galaxy_model import load_model
 from new_train_model import CLASS_NAMES
 
 # ===== Settings: must match the misclassification analysis you ran =====
-MODEL_PATH = PROJECT_ROOT / "models" / "model_model_convnext_n10000_cw_augrot90_rel60_ls0.1_seed42.pt_colour"   # ← exact name
+MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt"   # ← exact name
 USE_COLOUR = True
 EVAL_SET = "val"
 N_EXAMPLES = 8          # galaxies per error type
 
-RESULTS_DIR = PROJECT_ROOT / "logs" / "misclassification" / f"{MODEL_PATH.stem}_{EVAL_SET}"
+RESULTS_DIR = PROJECT_ROOT / "logs" / "misclassification" / f"{MODEL_PATH.name}_{EVAL_SET}"
 OUT_DIR = RESULTS_DIR / "gradcam"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
