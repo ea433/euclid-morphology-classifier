@@ -27,7 +27,7 @@ LABEL_SMOOTHING = 0.1 # FR5 Label Smoothing (only for training data) / 0.0 means
 ROTATION = "rot90" # FR4 Data Augmentation (only for training data) / "free" means free rotation, "rot90" means only 90 degree rotations 
 # / testing if only 90% rotations augment data but do not present them as problem morphologies
 USE_COLOUR = True
-RESUME_FROM = "models/model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt"
+RESUME_FROM = None
 
 USE_PLATEAU = False
 PLATEAU_PATIENCE = 3
