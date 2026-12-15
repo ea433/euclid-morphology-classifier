@@ -1,0 +1,25 @@
+Sampled 380111 galaxies, 0 without an image
+Test set: 57017 galaxies
+Model: model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt
+Test galaxies: 57017
+
+Accuracy: 0.970
+Macro F1: 0.961
+Majority baseline: 0.563
+
+               precision    recall  f1-score   support
+
+       Smooth      0.976     0.975     0.976     32108
+Featured/Disk      0.963     0.965     0.964     21924
+      Problem      0.946     0.940     0.943      2985
+
+     accuracy                          0.970     57017
+    macro avg      0.962     0.960     0.961     57017
+ weighted avg      0.970     0.970     0.970     57017
+
+Confusion matrix (rows = true, columns = predicted):
+[[31312   732    64]
+ [  663 21166    95]
+ [  102    77  2806]]
+
+Saved to /home/delta/Documents/Ethan/euclid-morphology-classifier/logs/eval_test_model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.txt
