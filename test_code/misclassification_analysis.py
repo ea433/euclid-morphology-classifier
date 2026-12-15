@@ -17,8 +17,8 @@ from galaxy_dataset import GalaxyDataset
 from galaxy_model import load_model
 from new_train_model import stratified_split, CLASS_NAMES
 
-MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt"   # later: your final model
-EVAL_SET = "val"          # later, for the final analysis: "test"
+MODEL_PATH = PROJECT_ROOT / "models" / "model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt"   # final model
+EVAL_SET = "test"          # later, for the final analysis: "test"
 N_SAMPLES = None          # must match how the model was trained
 SPLIT_SEED = 42           # must match the training split
 N_EXAMPLES = 16           # images per error type in the grids
