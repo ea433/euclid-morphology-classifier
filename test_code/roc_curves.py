@@ -11,7 +11,7 @@ from sklearn.metrics import roc_curve, roc_auc_score, precision_recall_curve, av
 from prepare_dataset import PROJECT_ROOT
 from new_train_model import CLASS_NAMES
 
-RESULTS_DIR = PROJECT_ROOT / "logs" / "misclassification" / "<exact folder name>"   # ← from ls
+RESULTS_DIR = PROJECT_ROOT / "logs" / "misclassification" / "model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt_test"   # ← from ls
 preds = pd.read_csv(RESULTS_DIR / "predictions.csv")
 
 fig, (ax_roc, ax_pr) = plt.subplots(1, 2, figsize=(12, 5))
