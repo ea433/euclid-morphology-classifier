@@ -1,0 +1,37 @@
+Sampled 380111 galaxies, 0 without an image
+Evaluating 57017 galaxies (test)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Accuracy: 0.970 | errors: 1733
+
+Confusion (rows = true, columns = predicted):
+pred           Featured/Disk  Problem  Smooth
+true                                         
+Featured/Disk          21166       95     663
+Problem                   77     2806     102
+Smooth                   732       64   31312
+
+Most common error types:
+true           pred         
+Smooth         Featured/Disk    732
+Featured/Disk  Smooth           663
+Problem        Smooth           102
+Featured/Disk  Problem           95
+Problem        Featured/Disk     77
+Smooth         Problem           64
+dtype: int64
+
+Average model confidence:
+  correct: 0.916
+  wrong:   0.677
+
+Error rate by how sure Zoobot was (top fraction):
+zoobot_top_fraction
+(0.0, 0.5]    0.191
+(0.5, 0.6]    0.024
+(0.6, 0.8]    0.000
+(0.8, 1.0]    0.000
+Name: correct, dtype: float64
+Errors with confidence > 0.9: 4.0%
+
+Saved everything to /home/delta/Documents/Ethan/euclid-morphology-classifier/logs/misclassification/model_convnext_nall_nocw_augrot90_norel_ls0.1_seed42_colour_lr3e-06_best.pt_test
